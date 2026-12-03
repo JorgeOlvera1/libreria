@@ -1,3 +1,4 @@
+from datetime import date
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
@@ -12,9 +13,20 @@ class PruebasUsuarioPersonalizado(TestCase):
         )
         self.assertEqual(usuario.username, "ana")
         self.assertEqual(usuario.email, "ana@ejemplo.mx")
+        self.assertIsNone(usuario.fecha_nacimiento)
         self.assertTrue(usuario.is_active)
         self.assertFalse(usuario.is_staff)
         self.assertFalse(usuario.is_superuser)
+
+    def test_crear_usuario_con_fecha_nacimiento(self):
+        Usuario = get_user_model()
+        usuario = Usuario.objects.create_user(
+            username="carlos",
+            email="carlos@ejemplo.mx",
+            password="Clave-segura-2026",
+            fecha_nacimiento=date(2002, 5, 14),
+        )
+        self.assertEqual(usuario.fecha_nacimiento, date(2002, 5, 14))
 
     def test_crear_superusuario(self):
         Usuario = get_user_model()
