@@ -51,8 +51,13 @@ class PruebasPaginaAcercaDe(SimpleTestCase):
         self.assertTemplateUsed(self.respuesta, "_base.html")
 
     def test_html_contiene_texto_esperado(self):
-        self.assertContains(self.respuesta, "Acerca de")
-        self.assertContains(self.respuesta, "<h1>Acerca de</h1>", html=True, count=1)
+        self.assertContains(self.respuesta, "Página de inicio")
+        self.assertContains(
+            self.respuesta,
+            '<h1 class="display-5 fw-bold">Página de inicio</h1>',
+            html=True,
+            count=1,
+        )
 
     def test_html_no_contiene_texto_incorrecto(self):
         self.assertNotContains(self.respuesta, "Texto que no debe aparecer")
