@@ -22,7 +22,10 @@ class PruebasPaginaInicio(SimpleTestCase):
     def test_html_contiene_texto_esperado(self):
         self.assertContains(self.respuesta, "Página de inicio")
         self.assertContains(
-            self.respuesta, "<h1>Página de inicio</h1>", html=True, count=1
+            self.respuesta,
+            '<h1 class="display-5 fw-bold">Página de inicio</h1>',
+            html=True,
+            count=1,
         )
 
     def test_html_no_contiene_texto_incorrecto(self):
@@ -32,6 +35,13 @@ class PruebasPaginaInicio(SimpleTestCase):
         vista = resolve("/")
         self.assertEqual(vista.func.view_class, VistaPaginaInicio)
         self.assertEqual(vista.url_name, "inicio")
+
+    def test_pie_de_pagina_y_estaticos(self):
+        self.assertContains(self.respuesta, 'id="anio-actual"')
+        self.assertContains(self.respuesta, "Librería")
+        self.assertContains(self.respuesta, "js/base.js")
+        self.assertContains(self.respuesta, "img/favicon.svg")
+        self.assertContains(self.respuesta, "bootstrap.min.css")
 
 
 class PruebasPaginaAcercaDe(SimpleTestCase):
@@ -51,13 +61,9 @@ class PruebasPaginaAcercaDe(SimpleTestCase):
         self.assertTemplateUsed(self.respuesta, "_base.html")
 
     def test_html_contiene_texto_esperado(self):
-        self.assertContains(self.respuesta, "Página de inicio")
-        self.assertContains(
-            self.respuesta,
-            '<h1 class="display-5 fw-bold">Página de inicio</h1>',
-            html=True,
-            count=1,
-        )
+        self.assertContains(self.respuesta, "Acerca de")
+        self.assertContains(self.respuesta, "<h1>Acerca de</h1>", html=True, count=1)
+        self.assertContains(self.respuesta, "paginas/css/acerca_de.css")
 
     def test_html_no_contiene_texto_incorrecto(self):
         self.assertNotContains(self.respuesta, "Texto que no debe aparecer")
@@ -66,11 +72,3 @@ class PruebasPaginaAcercaDe(SimpleTestCase):
         vista = resolve("/acerca-de/")
         self.assertEqual(vista.func.view_class, VistaPaginaAcercaDe)
         self.assertEqual(vista.url_name, "acerca_de")
-
-
-def test_pie_de_pagina_y_estaticos(self):
-    self.assertContains(self.respuesta, 'id="anio-actual"')
-    self.assertContains(self.respuesta, "Librería")
-    self.assertContains(self.respuesta, "js/base.js")
-    self.assertContains(self.respuesta, "img/favicon.svg")
-    self.assertContains(self.respuesta, "bootstrap.min.css")
