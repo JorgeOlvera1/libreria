@@ -21,13 +21,17 @@ class PruebasPaginaInicio(SimpleTestCase):
 
     def test_html_contiene_texto_esperado(self):
         self.assertContains(self.respuesta, "Página de inicio")
+        self.assertContains(
+            self.respuesta, "<h1>Página de inicio</h1>", html=True, count=1
+        )
 
     def test_html_no_contiene_texto_incorrecto(self):
         self.assertNotContains(self.respuesta, "Texto que no debe aparecer")
 
     def test_url_resuelve_vista_inicio(self):
         vista = resolve("/")
-        self.assertEqual(vista.func.__name__, VistaPaginaInicio.as_view().__name__)
+        self.assertEqual(vista.func.view_class, VistaPaginaInicio)
+        self.assertEqual(vista.url_name, "inicio")
 
 
 class PruebasPaginaAcercaDe(SimpleTestCase):
@@ -48,10 +52,12 @@ class PruebasPaginaAcercaDe(SimpleTestCase):
 
     def test_html_contiene_texto_esperado(self):
         self.assertContains(self.respuesta, "Acerca de")
+        self.assertContains(self.respuesta, "<h1>Acerca de</h1>", html=True, count=1)
 
     def test_html_no_contiene_texto_incorrecto(self):
         self.assertNotContains(self.respuesta, "Texto que no debe aparecer")
 
     def test_url_resuelve_vista_acerca_de(self):
         vista = resolve("/acerca-de/")
-        self.assertEqual(vista.func.__name__, VistaPaginaAcercaDe.as_view().__name__)
+        self.assertEqual(vista.func.view_class, VistaPaginaAcercaDe)
+        self.assertEqual(vista.url_name, "acerca_de")
