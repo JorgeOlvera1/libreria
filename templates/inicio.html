@@ -1,6 +1,13 @@
 {% extends "_base.html" %}
 {% block title %}Inicio - Librería{% endblock title %}
+
 {% block content %}
-  <h1>Página de inicio</h1>
-  <p>Bienvenido a la Librería.</p>
+  <div class="p-5 mb-4 bg-light rounded-3 border">
+    <h1 class="display-5 fw-bold">Página de inicio</h1>
+    {% if user.is_authenticated %}
+      <p class="col-md-8 fs-4">Hola, <strong>{{ user.username }}</strong>. Bienvenido de nuevo a la Librería.</p>
+    {% else %}
+      <p class="col-md-8 fs-4">Bienvenido a la Librería. Inicia sesión o regístrate para administrar tus libros.</p>
+    {% endif %}
+  </div>
 {% endblock content %}

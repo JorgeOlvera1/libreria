@@ -1,6 +1,15 @@
 {% extends "_base.html" %}
+{% load static %}
+
 {% block title %}Acerca de - Librería{% endblock title %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'paginas/css/acerca_de.css' %}">
+{% endblock extra_css %}
+
 {% block content %}
-  <h1>Acerca de</h1>
-  <p>Librería en línea desarrollada con Django y Docker.</p>
+  <div class="tarjeta-acerca">
+    <h1>Acerca de</h1>
+    <p class="lead mb-0">Proyecto de la Unidad 3: Librería construida con Django, PostgreSQL, Bootstrap 5 y Docker.</p>
+  </div>
 {% endblock content %}

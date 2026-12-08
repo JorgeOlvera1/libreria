@@ -61,3 +61,11 @@ class PruebasPaginaAcercaDe(SimpleTestCase):
         vista = resolve("/acerca-de/")
         self.assertEqual(vista.func.view_class, VistaPaginaAcercaDe)
         self.assertEqual(vista.url_name, "acerca_de")
+
+
+def test_pie_de_pagina_y_estaticos(self):
+    self.assertContains(self.respuesta, 'id="anio-actual"')
+    self.assertContains(self.respuesta, "Librería")
+    self.assertContains(self.respuesta, "js/base.js")
+    self.assertContains(self.respuesta, "img/favicon.svg")
+    self.assertContains(self.respuesta, "bootstrap.min.css")
