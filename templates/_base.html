@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}Librería{% endblock title %}</title>
+</head>
+<body>
+  <header>
+    <a href="{% url 'inicio' %}">Inicio</a> |
+    <a href="{% url 'acerca_de' %}">Acerca de</a>
+  </header>
+  <main>
+    {% block content %}
+    {% endblock content %}
+  </main>
+  <footer>
+    <p>© 2026 Librería</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,57 @@
+from django.test import SimpleTestCase
+from django.urls import resolve, reverse
+from .views import VistaPaginaInicio, VistaPaginaAcercaDe
+
+
+class PruebasPaginaInicio(SimpleTestCase):
+    def setUp(self):
+        url = reverse("inicio")
+        self.respuesta = self.client.get(url)
+
+    def test_url_existe_en_ubicacion_correcta(self):
+        respuesta = self.client.get("/")
+        self.assertEqual(respuesta.status_code, 200)
+
+    def test_url_disponible_por_nombre(self):
+        self.assertEqual(self.respuesta.status_code, 200)
+
+    def test_nombre_plantilla_correcto(self):
+        self.assertTemplateUsed(self.respuesta, "inicio.html")
+        self.assertTemplateUsed(self.respuesta, "_base.html")
+
+    def test_html_contiene_texto_esperado(self):
+        self.assertContains(self.respuesta, "Página de inicio")
+
+    def test_html_no_contiene_texto_incorrecto(self):
+        self.assertNotContains(self.respuesta, "Texto que no debe aparecer")
+
+    def test_url_resuelve_vista_inicio(self):
+        vista = resolve("/")
+        self.assertEqual(vista.func.__name__, VistaPaginaInicio.as_view().__name__)
+
+
+class PruebasPaginaAcercaDe(SimpleTestCase):
+    def setUp(self):
+        url = reverse("acerca_de")
+        self.respuesta = self.client.get(url)
+
+    def test_url_existe_en_ubicacion_correcta(self):
+        respuesta = self.client.get("/acerca-de/")
+        self.assertEqual(respuesta.status_code, 200)
+
+    def test_url_disponible_por_nombre(self):
+        self.assertEqual(self.respuesta.status_code, 200)
+
+    def test_nombre_plantilla_correcto(self):
+        self.assertTemplateUsed(self.respuesta, "acerca_de.html")
+        self.assertTemplateUsed(self.respuesta, "_base.html")
+
+    def test_html_contiene_texto_esperado(self):
+        self.assertContains(self.respuesta, "Acerca de")
+
+    def test_html_no_contiene_texto_incorrecto(self):
+        self.assertNotContains(self.respuesta, "Texto que no debe aparecer")
+
+    def test_url_resuelve_vista_acerca_de(self):
+        vista = resolve("/acerca-de/")
+        self.assertEqual(vista.func.__name__, VistaPaginaAcercaDe.as_view().__name__)
