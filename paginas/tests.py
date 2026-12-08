@@ -40,7 +40,7 @@ class PruebasPaginaInicio(SimpleTestCase):
         self.assertContains(self.respuesta, 'id="anio-actual"')
         self.assertContains(self.respuesta, "Librería")
         self.assertContains(self.respuesta, "js/base.js")
-        self.assertContains(self.respuesta, "img/favicon.svg")
+        self.assertContains(self.respuesta, "img/logo.svg")
         self.assertContains(self.respuesta, "bootstrap.min.css")
 
 
