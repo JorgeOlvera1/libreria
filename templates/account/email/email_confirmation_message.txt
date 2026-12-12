@@ -1,0 +1,9 @@
+{% extends "account/email/base_message.txt" %}
+{% load i18n %}
+
+{% block content %}{% autoescape off %}Has recibido este correo porque se registró una cuenta en Librería con esta dirección.
+
+Para confirmar tu correo y activar tu cuenta, entra al siguiente enlace:
+{{ activate_url }}
+
+Si no fuiste tú, ignora este mensaje: nadie podrá usar la cuenta sin confirmarla.{% endautoescape %}{% endblock content %}

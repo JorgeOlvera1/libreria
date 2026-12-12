@@ -1,0 +1,6 @@
+{% load i18n %}{% autoescape off %}Hola{% if user.get_full_name %} {{ user.get_full_name }}{% endif %},
+
+{% block content %}{% endblock content %}
+
+Atentamente,
+El equipo de Librería{% endautoescape %}
