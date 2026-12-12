@@ -2,5 +2,7 @@
 .venv/
 .env
 media
+staticfiles
+db.sqlite3
 .git/
 __pycache__/
