@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import resolve, reverse
+from allauth.socialaccount.models import SocialApp
 
 Usuario = get_user_model()
 
@@ -104,3 +105,38 @@ class PruebasIngreso(TestCase):
         resp_post = self.client.post(reverse("account_logout"))
         self.assertRedirects(resp_post, reverse("inicio"))
         self.assertFalse(resp_post.wsgi_request.user.is_authenticated)
+
+
+class PruebasRedesSociales(TestCase):
+    proveedores = ["discord", "github", "gitlab"]
+
+    def test_sin_aplicaciones_no_hay_botones(self):
+        respuesta = self.client.get(reverse("account_login"))
+        self.assertNotContains(respuesta, "Continuar con")
+
+    def test_botones_de_proveedores(self):
+        for proveedor in self.proveedores:
+            SocialApp.objects.create(
+                provider=proveedor,
+                name=proveedor,
+                client_id="id-de-prueba",
+                secret="secreto-de-prueba",
+            )
+        respuesta = self.client.get(reverse("account_login"))
+        for nombre in ["Discord", "GitHub", "GitLab"]:
+            self.assertContains(respuesta, f"Continuar con {nombre}")
+
+    def test_github_redirige_al_proveedor(self):
+        SocialApp.objects.create(
+            provider="github",
+            name="GitHub",
+            client_id="id-de-prueba",
+            secret="secreto-de-prueba",
+        )
+        respuesta = self.client.post(reverse("github_login"))
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertTrue(
+            respuesta["Location"].startswith("https://github.com/login/oauth/authorize")
+        )
+        self.assertIn("client_id=id-de-prueba", respuesta["Location"])
+        self.assertIn("github%2Flogin%2Fcallback", respuesta["Location"])

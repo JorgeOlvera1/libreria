@@ -1,0 +1,5 @@
+{% load allauth static %}
+<a class="btn btn-outline-secondary d-flex align-items-center justify-content-center gap-2" href="{{ attrs.href }}">
+  <img src="{% static 'img/proveedores/'|add:attrs.provider_id|add:'.svg' %}" alt="" width="18" height="18">
+  <span>Continuar con {{ attrs.name }}</span>
+</a>
