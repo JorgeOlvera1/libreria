@@ -172,6 +172,96 @@ class PruebasVistasLibros(TestCase):
         self.assertEqual(self.resena.comentario, "Una obra maestra.")
 
 
+class PruebasBusqueda(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.arbol = Libro.objects.create(
+            titulo="El árbol de la ciencia", autor="Pío Baroja", precio="180.00"
+        )
+        cls.autor_accentuado = Libro.objects.create(
+            titulo="Libro del autor", autor="José Hernández", precio="100.00"
+        )
+        cls.paramo = Libro.objects.create(
+            titulo="Pedro Páramo", autor="Juan Rulfo", precio="189.00"
+        )
+        cls.economico = Libro.objects.create(
+            titulo="Libro económico", autor="Autora", precio="100.00"
+        )
+        cls.caro = Libro.objects.create(
+            titulo="Libro caro", autor="Autora", precio="200.00"
+        )
+        cls.url = reverse("busqueda")
+        for numero in range(22):
+            Libro.objects.create(
+                titulo="Paginación %02d" % numero,
+                autor="Autora",
+                precio="150.00",
+            )
+
+    def test_busca_titulo_sin_acentos_y_sin_mayusculas(self):
+        respuesta = self.client.get(self.url, {"q": "ARBOL"})
+
+        self.assertContains(respuesta, self.arbol.titulo)
+        self.assertNotContains(respuesta, self.paramo.titulo)
+
+    def test_busca_autor_sin_acentos(self):
+        respuesta = self.client.get(self.url, {"q": "HERNANDEZ"})
+
+        self.assertContains(respuesta, self.autor_accentuado.titulo)
+        self.assertNotContains(respuesta, self.arbol.titulo)
+
+    def test_busqueda_no_distingue_mayusculas(self):
+        respuesta = self.client.get(self.url, {"q": "PEDRO"})
+
+        self.assertContains(respuesta, self.paramo.titulo)
+
+    def test_precio_maximo_es_opcional_y_filtra_resultados(self):
+        respuesta_sin_limite = self.client.get(self.url, {"q": "Libro"})
+        respuesta_con_limite = self.client.get(
+            self.url, {"q": "Libro", "precio_max": "150"}
+        )
+
+        self.assertContains(respuesta_sin_limite, self.economico.titulo)
+        self.assertContains(respuesta_sin_limite, self.caro.titulo)
+        self.assertContains(respuesta_con_limite, self.economico.titulo)
+        self.assertNotContains(respuesta_con_limite, self.caro.titulo)
+
+    def test_precio_maximo_invalido_o_negativo_no_produce_error(self):
+        for precio_max in ("no-es-numero", "-1"):
+            with self.subTest(precio_max=precio_max):
+                respuesta = self.client.get(
+                    self.url, {"q": "Libro", "precio_max": precio_max}
+                )
+                self.assertEqual(respuesta.status_code, 200)
+
+    def test_pagina_dos_conserva_parametros_y_no_duplica_page(self):
+        respuesta = self.client.get(
+            self.url,
+            {"q": "Paginación", "precio_max": "200", "page": "2"},
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.context["page_obj"].number, 2)
+        self.assertEqual(
+            respuesta.context["querystring"], "q=Paginaci%C3%B3n&precio_max=200"
+        )
+        self.assertContains(respuesta, 'value="Paginación"')
+        self.assertContains(respuesta, 'value="200"')
+        self.assertContains(
+            respuesta,
+            "?q=Paginaci%C3%B3n&amp;precio_max=200&amp;page=2",
+        )
+        self.assertContains(
+            respuesta,
+            "?q=Paginaci%C3%B3n&amp;precio_max=200&amp;page=1",
+        )
+        self.assertContains(
+            respuesta,
+            "?q=Paginaci%C3%B3n&amp;precio_max=200&amp;page=3",
+        )
+        self.assertEqual(len(respuesta.context["object_list"]), 10)
+
+
 class PruebasPermisosLibrosYResenas(TestCase):
     @classmethod
     def setUpTestData(cls):

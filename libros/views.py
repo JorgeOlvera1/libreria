@@ -1,9 +1,12 @@
+from decimal import Decimal, InvalidOperation
+
 from django.contrib.auth.mixins import (
     LoginRequiredMixin,
     PermissionRequiredMixin,
     UserPassesTestMixin,
 )
 from django.contrib.messages.views import SuccessMessageMixin
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.urls import reverse_lazy
 from django.views.generic import (
@@ -45,6 +48,46 @@ class VistaListaLibros(ListView):
     model = Libro
     context_object_name = "libros"
     template_name = "libros/lista_libros.html"
+
+
+class VistaBusqueda(ListView):
+    model = Libro
+    context_object_name = "libros"
+    template_name = "libros/busqueda.html"
+    paginate_by = 10
+
+    def get_queryset(self):
+        self.consulta = self.request.GET.get("q", "").strip()
+        self.precio_max = self.request.GET.get("precio_max", "").strip()
+        libros = Libro.objects.order_by("titulo", "pk")
+
+        if not self.consulta:
+            return libros.none()
+
+        libros = libros.filter(
+            Q(titulo__unaccent__icontains=self.consulta)
+            | Q(autor__unaccent__icontains=self.consulta)
+        )
+
+        if self.precio_max:
+            try:
+                precio_maximo = Decimal(self.precio_max)
+            except (InvalidOperation, ValueError):
+                pass
+            else:
+                if precio_maximo.is_finite() and precio_maximo >= 0:
+                    libros = libros.filter(precio__lte=precio_maximo)
+
+        return libros
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        parametros = self.request.GET.copy()
+        parametros.pop("page", None)
+        context["consulta"] = self.consulta
+        context["precio_max"] = self.precio_max
+        context["querystring"] = parametros.urlencode()
+        return context
 
 
 class VistaDetalleLibro(DetailView):
