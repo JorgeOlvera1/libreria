@@ -18,6 +18,16 @@
       <h1>{{ libro.titulo }}</h1>
       <p class="lead mb-1">{{ libro.autor }}</p>
       <p class="fs-5">${{ libro.precio }}</p>
+      {% if perms.libros.change_libro or perms.libros.delete_libro %}
+        <div class="d-flex gap-2">
+          {% if perms.libros.change_libro %}
+            <a href="{% url 'editar_libro' libro.pk %}" class="btn btn-outline-primary">Editar</a>
+          {% endif %}
+          {% if perms.libros.delete_libro %}
+            <a href="{% url 'eliminar_libro' libro.pk %}" class="btn btn-outline-danger">Eliminar</a>
+          {% endif %}
+        </div>
+      {% endif %}
     </div>
   </div>
 
@@ -35,10 +45,14 @@
         <p class="mb-1 text-warning">{{ resena.get_calificacion_display }}</p>
         <p class="mb-1">{{ resena.comentario }}</p>
         <small class="text-body-secondary">{{ resena.autor.username }} · {{ resena.fecha|date:"d/m/Y" }}</small>
-        {% if user == resena.autor %}
-          <p class="mt-2 mb-0">
+        {% if user == resena.autor or perms.libros.moderar_resenas %}
+          <p class="mt-2 mb-0 d-flex gap-2">
+            {% if user == resena.autor %}
             <a class="btn btn-outline-primary btn-sm"
                href="{% url 'editar_resena' resena.pk %}">Editar reseña</a>
+            {% endif %}
+            <a class="btn btn-outline-danger btn-sm"
+               href="{% url 'eliminar_resena' resena.pk %}">Eliminar reseña</a>
           </p>
         {% endif %}
       </div>

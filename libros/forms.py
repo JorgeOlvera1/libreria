@@ -1,6 +1,12 @@
 from django import forms
 
-from .models import Resena
+from .models import Libro, Resena
+
+
+class FormularioLibro(forms.ModelForm):
+    class Meta:
+        model = Libro
+        fields = ["titulo", "autor", "precio", "portada"]
 
 
 class FormularioResena(forms.ModelForm):
