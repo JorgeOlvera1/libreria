@@ -143,6 +143,15 @@ class PruebasCorreo(TestCase):
     def enlace_del_correo(self):
         return re.search(r"http://testserver(\S+)", mail.outbox[-1].body).group(1)
 
+    def assert_correo_con_alternativa_html(self, mensaje):
+        self.assertTrue(mensaje.body.strip())
+        self.assertTrue(
+            any(
+                alternativa.mimetype == "text/html"
+                for alternativa in mensaje.alternatives
+            )
+        )
+
     def test_confirmar_correo(self):
         self.client.post(
             reverse("account_signup"),
@@ -152,6 +161,7 @@ class PruebasCorreo(TestCase):
                 "password2": "Clave-segura-2026",
             },
         )
+        self.assert_correo_con_alternativa_html(mail.outbox[-1])
         enlace = self.enlace_del_correo()
         respuesta = self.client.get(enlace)
         self.assertContains(respuesta, "¿Confirmas que")
@@ -175,6 +185,7 @@ class PruebasCorreo(TestCase):
             reverse("account_reset_password"), {"email": "ana@ejemplo.mx"}
         )
         self.assertRedirects(respuesta, reverse("account_reset_password_done"))
+        self.assert_correo_con_alternativa_html(mail.outbox[-1])
         self.assertEqual(mail.outbox[0].subject, "[Librería] Restablece tu contraseña")
         respuesta = self.client.get(self.enlace_del_correo(), follow=True)
         formulario = respuesta.redirect_chain[-1][0]
@@ -185,6 +196,23 @@ class PruebasCorreo(TestCase):
         self.assertRedirects(respuesta, reverse("account_reset_password_from_key_done"))
         usuario.refresh_from_db()
         self.assertTrue(usuario.check_password("Clave-nueva-2026"))
+
+    def test_pagina_reinicio_enviado(self):
+        respuesta = self.client.get(reverse("account_reset_password_done"))
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertTemplateUsed(respuesta, "account/password_reset_done.html")
+        self.assertContains(respuesta, "Revisa tu correo")
+
+    def test_reinicio_para_correo_desconocido(self):
+        respuesta = self.client.post(
+            reverse("account_reset_password"), {"email": "desconocida@ejemplo.mx"}
+        )
+        self.assertRedirects(respuesta, reverse("account_reset_password_done"))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].subject, "[Librería] Cuenta desconocida")
+        respuesta = self.client.get(reverse("account_reset_password_done"))
+        self.assertContains(respuesta, "Si existe una cuenta con esa dirección")
+        self.assertNotContains(respuesta, "desconocida@ejemplo.mx")
 
 
 @override_settings(SOCIALACCOUNT_PROVIDERS={})
