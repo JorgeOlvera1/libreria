@@ -1,5 +1,7 @@
+from django.conf import settings
 from django.test import SimpleTestCase
 from django.urls import resolve, reverse
+
 from .views import VistaPaginaInicio, VistaPaginaAcercaDe
 
 
@@ -72,3 +74,19 @@ class PruebasPaginaAcercaDe(SimpleTestCase):
         vista = resolve("/acerca-de/")
         self.assertEqual(vista.func.view_class, VistaPaginaAcercaDe)
         self.assertEqual(vista.url_name, "acerca_de")
+
+
+class PruebasErroresYAdmin(SimpleTestCase):
+    def test_pagina_404_propia(self):
+        respuesta = self.client.get("/ruta-inexistente/")
+
+        self.assertEqual(respuesta.status_code, 404)
+        self.assertTemplateUsed(respuesta, "404.html")
+        self.assertContains(respuesta, "No encontramos esa página", status_code=404)
+
+    def test_url_configurada_del_admin_resuelve_y_responde(self):
+        url_admin = reverse("admin:index")
+
+        self.assertEqual(url_admin, f"/{settings.ADMIN_URL}")
+        self.assertEqual(resolve(url_admin).namespace, "admin")
+        self.assertEqual(self.client.get(url_admin).status_code, 302)

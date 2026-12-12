@@ -1,0 +1,9 @@
+{% extends "_base.html" %}
+
+{% block title %}Solicitud incorrecta - Librería{% endblock title %}
+
+{% block content %}
+  <h1 class="h3">No pudimos procesar la solicitud</h1>
+  <p>Revisa la dirección o vuelve a la página de inicio.</p>
+  <a href="{% url 'inicio' %}" class="btn btn-outline-primary">Volver al inicio</a>
+{% endblock content %}

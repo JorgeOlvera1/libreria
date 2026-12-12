@@ -175,6 +175,8 @@ class PruebasVistasLibros(TestCase):
         self.client.force_login(self.otro_lector)
         respuesta = self.client.get(reverse("editar_resena", args=[self.resena.pk]))
         self.assertEqual(respuesta.status_code, 403)
+        self.assertTemplateUsed(respuesta, "403.html")
+        self.assertContains(respuesta, "Acceso denegado", status_code=403)
         self.resena.refresh_from_db()
         self.assertEqual(self.resena.comentario, "Una obra maestra.")
 
