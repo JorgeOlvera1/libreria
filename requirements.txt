@@ -22,6 +22,7 @@ pycparser==3.12
 PyJWT==2.15.1
 python-dotenv==1.2.4
 requests==2.34.2
+redis==8.1.0
 sqlparse==0.6.1
 stripe==16.0.0
 typing_extensions==4.16.0

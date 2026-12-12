@@ -6,6 +6,7 @@ from io import StringIO
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
+from django.core.cache import cache
 from django.core.management import call_command
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
@@ -22,6 +23,9 @@ Usuario = get_user_model()
 
 
 class PruebasModelosLibros(TestCase):
+    def setUp(self):
+        cache.clear()
+
     @classmethod
     def setUpTestData(cls):
         cls.lectora = Usuario.objects.create_user(
@@ -77,6 +81,9 @@ class PruebasModelosLibros(TestCase):
 
 
 class PruebasVistasLibros(TestCase):
+    def setUp(self):
+        cache.clear()
+
     @classmethod
     def setUpTestData(cls):
         cls.lectora = Usuario.objects.create_user(
@@ -173,6 +180,9 @@ class PruebasVistasLibros(TestCase):
 
 
 class PruebasBusqueda(TestCase):
+    def setUp(self):
+        cache.clear()
+
     @classmethod
     def setUpTestData(cls):
         cls.arbol = Libro.objects.create(
@@ -263,6 +273,9 @@ class PruebasBusqueda(TestCase):
 
 
 class PruebasRendimiento(TestCase):
+    def setUp(self):
+        cache.clear()
+
     @classmethod
     def setUpTestData(cls):
         cls.lectores = [
@@ -311,7 +324,83 @@ class PruebasRendimiento(TestCase):
         self.assertEqual(len(respuesta.context["object_list"]), 10)
 
 
+class PruebasCacheListaLibros(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.lectora = Usuario.objects.create_user(
+            username="lectora-cache",
+            email="lectora-cache@ejemplo.mx",
+            password="Clave-segura-2026",
+        )
+        cls.otro_lector = Usuario.objects.create_user(
+            username="lector-cache",
+            email="lector-cache@ejemplo.mx",
+            password="Clave-segura-2026",
+        )
+        cls.libro = Libro.objects.create(
+            titulo="Pedro Páramo", autor="Juan Rulfo", precio="189.00"
+        )
+        Resena.objects.create(
+            libro=cls.libro,
+            autor=cls.lectora,
+            calificacion=5,
+            comentario="Una obra maestra.",
+        )
+
+    def setUp(self):
+        cache.clear()
+
+    def obtener_lista(self):
+        return self.client.get(reverse("lista_libros"))
+
+    def test_la_segunda_peticion_usa_el_fragmento_en_cache(self):
+        primera_respuesta = self.obtener_lista()
+        self.assertContains(primera_respuesta, "Pedro Páramo")
+
+        with self.assertNumQueries(0):
+            segunda_respuesta = self.obtener_lista()
+
+        self.assertContains(segunda_respuesta, "★ 5.0")
+
+    def test_guardar_o_borrar_libro_invalida_el_fragmento(self):
+        self.obtener_lista()
+        libro_nuevo = Libro.objects.create(
+            titulo="Aura", autor="Carlos Fuentes", precio="159.00"
+        )
+        respuesta = self.obtener_lista()
+        self.assertContains(respuesta, "Aura")
+
+        libro_nuevo.titulo = "Aura, edición revisada"
+        libro_nuevo.save()
+        respuesta = self.obtener_lista()
+        self.assertContains(respuesta, "Aura, edición revisada")
+        self.assertNotContains(respuesta, "Aura</strong>")
+
+        libro_nuevo.delete()
+        self.assertNotContains(self.obtener_lista(), "Aura, edición revisada")
+
+    def test_guardar_o_borrar_resena_invalida_el_promedio_en_cache(self):
+        self.obtener_lista()
+        resena = Resena.objects.create(
+            libro=self.libro,
+            autor=self.otro_lector,
+            calificacion=1,
+            comentario="No me gustó.",
+        )
+        self.assertContains(self.obtener_lista(), "★ 3.0")
+
+        resena.calificacion = 3
+        resena.save()
+        self.assertContains(self.obtener_lista(), "★ 4.0")
+
+        resena.delete()
+        self.assertContains(self.obtener_lista(), "★ 5.0")
+
+
 class PruebasPermisosLibrosYResenas(TestCase):
+    def setUp(self):
+        cache.clear()
+
     @classmethod
     def setUpTestData(cls):
         cls.catalogo = Usuario.objects.create_user(
@@ -551,6 +640,9 @@ def imagen_de_prueba(nombre="portada.jpg"):
 
 @override_settings(MEDIA_ROOT=MEDIA_DE_PRUEBA)
 class PruebasPortadas(TestCase):
+    def setUp(self):
+        cache.clear()
+
     @classmethod
     def tearDownClass(cls):
         super().tearDownClass()

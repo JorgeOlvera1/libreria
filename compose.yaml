@@ -8,6 +8,7 @@ services:
       - "${PUERTO:-8000}:8000"
     depends_on:
       - db
+      - redis
     env_file:
       - .env
   stripe:
@@ -23,6 +24,8 @@ services:
       - postgres_data:/var/lib/postgresql
     environment:
       - POSTGRES_PASSWORD=postgres
+  redis:
+    image: redis:8-alpine
 
 volumes:
   postgres_data:
