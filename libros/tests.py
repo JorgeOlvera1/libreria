@@ -262,6 +262,55 @@ class PruebasBusqueda(TestCase):
         self.assertEqual(len(respuesta.context["object_list"]), 10)
 
 
+class PruebasRendimiento(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.lectores = [
+            Usuario.objects.create_user(
+                username=f"lector{numero}",
+                email=f"lector{numero}@ejemplo.mx",
+                password="Clave-segura-2026",
+            )
+            for numero in range(5)
+        ]
+        cls.libros = [
+            Libro.objects.create(
+                titulo=f"Rendimiento {numero:02d}",
+                autor="Autora de prueba",
+                precio="100.00",
+            )
+            for numero in range(12)
+        ]
+        for libro in cls.libros:
+            for lector in cls.lectores:
+                Resena.objects.create(
+                    libro=libro,
+                    autor=lector,
+                    calificacion=4,
+                    comentario="Muy bueno.",
+                )
+
+    def test_lista_usa_una_consulta_con_promedio_anotado(self):
+        with self.assertNumQueries(1):
+            respuesta = self.client.get(reverse("lista_libros"))
+
+        self.assertContains(respuesta, "★ 4.0")
+
+    def test_detalle_mantiene_tres_consultas_con_varias_resenas(self):
+        with self.assertNumQueries(3):
+            respuesta = self.client.get(self.libros[0].get_absolute_url())
+
+        self.assertContains(respuesta, "lector4")
+        self.assertContains(respuesta, "(5 reseñas)")
+
+    def test_busqueda_mantiene_consultas_fijas_y_muestra_promedio(self):
+        with self.assertNumQueries(2):
+            respuesta = self.client.get(reverse("busqueda"), {"q": "Rendimiento"})
+
+        self.assertContains(respuesta, "★ 4.0")
+        self.assertEqual(len(respuesta.context["object_list"]), 10)
+
+
 class PruebasPermisosLibrosYResenas(TestCase):
     @classmethod
     def setUpTestData(cls):

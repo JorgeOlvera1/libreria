@@ -13,5 +13,10 @@
       <small class="text-body-secondary">{{ libro.autor }}</small>
     </span>
   </span>
-  <span>${{ libro.precio }}</span>
+  <span class="text-nowrap">
+    {% if libro.promedio %}
+      <small class="text-warning me-2">★ {{ libro.promedio|floatformat:1 }}</small>
+    {% endif %}
+    ${{ libro.precio }}
+  </span>
 </a>

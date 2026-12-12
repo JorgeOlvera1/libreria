@@ -6,7 +6,7 @@ from django.contrib.auth.mixins import (
     UserPassesTestMixin,
 )
 from django.contrib.messages.views import SuccessMessageMixin
-from django.db.models import Q
+from django.db.models import Avg, Count, Q
 from django.shortcuts import get_object_or_404
 from django.urls import reverse_lazy
 from django.views.generic import (
@@ -19,6 +19,15 @@ from django.views.generic import (
 
 from .forms import FormularioLibro, FormularioResena
 from .models import Libro, Resena
+
+
+def datos_de_resenas(libro):
+    return {
+        "resenas": libro.resenas.select_related("autor"),
+        "estadisticas": libro.resenas.aggregate(
+            promedio=Avg("calificacion"), total=Count("id")
+        ),
+    }
 
 
 class VistaNuevoLibro(PermissionRequiredMixin, CreateView):
@@ -46,6 +55,9 @@ class VistaEliminarLibro(PermissionRequiredMixin, DeleteView):
 
 class VistaListaLibros(ListView):
     model = Libro
+    queryset = Libro.objects.annotate(
+        promedio=Avg("resenas__calificacion")
+    ).order_by("titulo", "pk")
     context_object_name = "libros"
     template_name = "libros/lista_libros.html"
 
@@ -59,7 +71,9 @@ class VistaBusqueda(ListView):
     def get_queryset(self):
         self.consulta = self.request.GET.get("q", "").strip()
         self.precio_max = self.request.GET.get("precio_max", "").strip()
-        libros = Libro.objects.order_by("titulo", "pk")
+        libros = Libro.objects.annotate(
+            promedio=Avg("resenas__calificacion")
+        ).order_by("titulo", "pk")
 
         if not self.consulta:
             return libros.none()
@@ -109,6 +123,7 @@ class VistaDetalleLibro(DetailView):
             ).exists()
         )
         context["form"] = FormularioResena()
+        context.update(datos_de_resenas(self.object))
         return context
 
 
@@ -125,6 +140,7 @@ class VistaNuevaResena(LoginRequiredMixin, CreateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["libro"] = self.libro
+        context.update(datos_de_resenas(self.libro))
         return context
 
     def form_valid(self, form):
