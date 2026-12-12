@@ -1,0 +1,17 @@
+{% extends "_base.html" %}
+
+{% block title %}Gracias por tu compra - Librería{% endblock title %}
+
+{% block content %}
+  <h1 class="h3">¡Gracias por tu compra!</h1>
+  {% if orden %}
+    {% if orden.estado == "pagada" %}
+      <p>Recibimos tu pago de <strong>${{ orden.precio }}</strong> por <strong>{{ orden.libro.titulo }}</strong>.</p>
+    {% else %}
+      <p>Estamos confirmando tu pago de <strong>${{ orden.precio }}</strong> por <strong>{{ orden.libro.titulo }}</strong>.</p>
+    {% endif %}
+  {% else %}
+    <p>No encontramos una orden asociada a esta sesión de pago.</p>
+  {% endif %}
+  <a href="{% url 'lista_libros' %}" class="btn btn-outline-primary">Seguir comprando</a>
+{% endblock content %}

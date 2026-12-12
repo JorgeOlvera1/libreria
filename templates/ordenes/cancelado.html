@@ -1,0 +1,9 @@
+{% extends "_base.html" %}
+
+{% block title %}Pago cancelado - Librería{% endblock title %}
+
+{% block content %}
+  <h1 class="h3">Pago cancelado</h1>
+  <p>No se completó el pago. La orden permanece pendiente y no se realizó ningún cargo.</p>
+  <a href="{% url 'lista_libros' %}" class="btn btn-outline-primary">Volver a los libros</a>
+{% endblock content %}

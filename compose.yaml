@@ -10,6 +10,13 @@ services:
       - db
     env_file:
       - .env
+  stripe:
+    image: stripe/stripe-cli:v1.53.1
+    command: listen --events checkout.session.completed --forward-to web:8000/ordenes/webhook/
+    environment:
+      STRIPE_API_KEY: ${STRIPE_SECRET_KEY:-}
+    depends_on:
+      - web
   db:
     image: postgres:18
     volumes:
