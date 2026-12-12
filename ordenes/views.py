@@ -1,10 +1,16 @@
 import stripe
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.mail import send_mail
+from django.db import transaction
+from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
+from django.utils import timezone
 from django.views import View
-from django.views.generic import TemplateView
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+from django.views.generic import ListView, TemplateView
 
 from libros.models import Libro
 
@@ -20,6 +26,13 @@ class VistaComprarLibro(LoginRequiredMixin, View):
 
     def post(self, request, pk):
         libro = get_object_or_404(Libro, pk=pk)
+        if Orden.objects.filter(
+            comprador=request.user,
+            libro=libro,
+            estado=Orden.Estado.PAGADA,
+        ).exists():
+            return redirect(libro.get_absolute_url())
+
         orden = Orden.objects.create(
             comprador=request.user, libro=libro, precio=libro.precio
         )
@@ -64,3 +77,59 @@ class VistaOrdenExito(LoginRequiredMixin, TemplateView):
 
 class VistaOrdenCancelada(LoginRequiredMixin, TemplateView):
     template_name = "ordenes/cancelado.html"
+
+
+class VistaMisOrdenes(LoginRequiredMixin, ListView):
+    template_name = "ordenes/mis_ordenes.html"
+    context_object_name = "ordenes"
+
+    def get_queryset(self):
+        return Orden.objects.filter(
+            comprador=self.request.user,
+            estado=Orden.Estado.PAGADA,
+        ).order_by("-creada")
+
+
+@csrf_exempt
+@require_POST
+def webhook_stripe(request):
+    try:
+        evento = stripe.Webhook.construct_event(
+            request.body,
+            request.headers.get("Stripe-Signature"),
+            settings.STRIPE_WEBHOOK_SECRET,
+        )
+    except (ValueError, stripe.SignatureVerificationError):
+        return HttpResponseBadRequest()
+
+    if evento.type == "checkout.session.completed":
+        sesion = evento.data.object
+        if sesion.payment_status == "paid":
+            with transaction.atomic():
+                try:
+                    orden = (
+                        Orden.objects.select_for_update()
+                        .select_related("comprador", "libro")
+                        .get(sesion_stripe=sesion.id)
+                    )
+                except Orden.DoesNotExist:
+                    return HttpResponse(status=200)
+
+                if orden.estado == Orden.Estado.PAGADA:
+                    return HttpResponse(status=200)
+
+                if orden.estado == Orden.Estado.PENDIENTE:
+                    orden.estado = Orden.Estado.PAGADA
+                    orden.fecha_pago = timezone.now()
+                    orden.save(update_fields=["estado", "fecha_pago"])
+                    send_mail(
+                        subject="Confirmación de tu compra",
+                        message=(
+                            f"Gracias por comprar {orden.libro.titulo}. "
+                            f"Recibimos tu pago de ${orden.precio}."
+                        ),
+                        from_email=settings.DEFAULT_FROM_EMAIL,
+                        recipient_list=[orden.comprador.email],
+                    )
+
+    return HttpResponse(status=200)
