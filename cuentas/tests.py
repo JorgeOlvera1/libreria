@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import resolve, reverse
 from allauth.socialaccount.models import SocialApp
+from django.test import TestCase, override_settings
 
 Usuario = get_user_model()
 
@@ -107,6 +108,7 @@ class PruebasIngreso(TestCase):
         self.assertFalse(resp_post.wsgi_request.user.is_authenticated)
 
 
+@override_settings(SOCIALACCOUNT_PROVIDERS={})
 class PruebasRedesSociales(TestCase):
     proveedores = ["discord", "github", "gitlab"]
 

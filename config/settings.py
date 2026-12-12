@@ -11,6 +11,11 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 from pathlib import Path
+from environs import Env
+
+env = Env()
+env.read_env()
+
 from django.contrib.messages import constants as messages
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -19,15 +24,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
-
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-!mg@7ee3pae^%@(xjaw=b49a!@1ot3&j%1e6il=!@jqs)2=wtr"
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = []
-
 
 # Application definition
 
@@ -85,14 +81,9 @@ WSGI_APPLICATION = "config.wsgi.application"
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": "postgres",
-        "USER": "postgres",
-        "PASSWORD": "postgres",
-        "HOST": "db",
-        "PORT": 5432,
-    }
+    "default": env.dj_db_url(
+        "DATABASE_URL", default="postgres://postgres:postgres@db:5432/postgres"
+    )
 }
 
 
@@ -114,7 +105,6 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
 
@@ -128,8 +118,6 @@ USE_TZ = True
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
-
-STATIC_URL = "static/"
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
@@ -151,11 +139,42 @@ ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_SESSION_REMEMBER = True
 
-SOCIALACCOUNT_PROVIDERS = {
-    "google": {
-        "AUTH_PARAMS": {"prompt": "select_account"},
-    },
-}
+SECRET_KEY = env.str("SECRET_KEY")
+DEBUG = env.bool("DEBUG", default=False)
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+
+SOCIALACCOUNT_PROVIDERS = {}
+
+if env.str("GITHUB_CLIENT_ID", default=""):
+    SOCIALACCOUNT_PROVIDERS["github"] = {
+        "APPS": [
+            {
+                "client_id": env.str("GITHUB_CLIENT_ID"),
+                "secret": env.str("GITHUB_SECRET"),
+            }
+        ]
+    }
+
+if env.str("DISCORD_CLIENT_ID", default=""):
+    SOCIALACCOUNT_PROVIDERS["discord"] = {
+        "APPS": [
+            {
+                "client_id": env.str("DISCORD_CLIENT_ID"),
+                "secret": env.str("DISCORD_SECRET"),
+            }
+        ]
+    }
+
+if env.str("GITLAB_CLIENT_ID", default=""):
+    SOCIALACCOUNT_PROVIDERS["gitlab"] = {
+        "APPS": [
+            {
+                "client_id": env.str("GITLAB_CLIENT_ID"),
+                "secret": env.str("GITLAB_SECRET"),
+            }
+        ]
+    }
 
 MESSAGE_TAGS = {messages.ERROR: "danger"}
 
