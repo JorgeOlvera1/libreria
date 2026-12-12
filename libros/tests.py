@@ -671,6 +671,13 @@ class PruebasPortadas(TestCase):
         self.assertTrue(libro.portada.name.startswith("portadas/"))
         self.assertTrue(os.path.isfile(libro.portada.path))
 
+    def test_rechaza_imagen_valida_con_extension_html(self):
+        formulario = self.formulario_libro(imagen_de_prueba("portada.html"))
+
+        self.assertFalse(formulario.is_valid())
+        self.assertIn("portada", formulario.errors)
+        self.assertFalse(Libro.objects.exists())
+
     def test_rechaza_una_portada_mayor_a_dos_megabytes(self):
         archivo = io.BytesIO()
         ruido = Image.frombytes("RGB", (1000, 1000), os.urandom(1000 * 1000 * 3))

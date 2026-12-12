@@ -15,7 +15,7 @@ environs==15.3.0
 idna==3.22
 marshmallow==4.4.0
 oauthlib==4.0.1
-Pillow==12.3.0
+Pillow==13.0.0
 psycopg==3.3.9
 psycopg-binary==3.3.9
 pycparser==3.12

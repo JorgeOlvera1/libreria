@@ -2,6 +2,7 @@ import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.db.models import Avg
 from django.urls import reverse
@@ -21,7 +22,14 @@ class Libro(models.Model):
     autor = models.CharField(max_length=200)
     precio = models.DecimalField(max_digits=6, decimal_places=2)
     portada = models.ImageField(
-        upload_to="portadas/", blank=True, validators=[validar_tamano_portada]
+        upload_to="portadas/",
+        blank=True,
+        validators=[
+            validar_tamano_portada,
+            FileExtensionValidator(
+                allowed_extensions=["jpg", "jpeg", "png", "webp"]
+            ),
+        ],
     )
 
     class Meta:
