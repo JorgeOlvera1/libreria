@@ -15,6 +15,13 @@ services:
       redis:
         condition: service_healthy
     restart: unless-stopped
+  media:
+    image: nginx:1.29-alpine
+    volumes:
+      - media:/usr/share/nginx/html/media:ro
+    ports:
+      - "127.0.0.1:8011:80"
+    restart: unless-stopped
   redis:
     image: redis:8-alpine
     healthcheck:
