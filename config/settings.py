@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "allauth.socialaccount.providers.discord",
     "allauth.socialaccount.providers.github",
     "allauth.socialaccount.providers.gitlab",
+    "allauth.socialaccount.providers.google",
     "cuentas",
     "paginas",
 ]
@@ -161,7 +162,9 @@ DEBUG = env.bool("DEBUG", default=False)
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 
-SOCIALACCOUNT_PROVIDERS = {}
+SOCIALACCOUNT_PROVIDERS = {
+    "google": {"AUTH_PARAMS": {"prompt": "select_account"}},
+}
 
 if env.str("GITHUB_CLIENT_ID", default=""):
     SOCIALACCOUNT_PROVIDERS["github"] = {
@@ -192,6 +195,14 @@ if env.str("GITLAB_CLIENT_ID", default=""):
             }
         ]
     }
+
+if env.str("GOOGLE_CLIENT_ID", default=""):
+    SOCIALACCOUNT_PROVIDERS["google"]["APPS"] = [
+        {
+            "client_id": env.str("GOOGLE_CLIENT_ID"),
+            "secret": env.str("GOOGLE_SECRET"),
+        }
+    ]
 
 MESSAGE_TAGS = {messages.ERROR: "danger"}
 

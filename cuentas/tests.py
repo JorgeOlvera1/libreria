@@ -3,7 +3,7 @@ import re
 from allauth.account.models import EmailAddress
 from allauth.socialaccount.models import SocialApp
 from django.conf import settings
-from django.contrib.auth import get_user_model
+from django.contrib.auth import SESSION_KEY, get_user_model
 from django.core import mail
 from django.core.cache import cache
 from django.test import TestCase, override_settings
@@ -130,10 +130,15 @@ class PruebasIngreso(TestCase):
         self.assertEqual(resp_get.status_code, 200)
         self.assertTemplateUsed(resp_get, "account/logout.html")
         self.assertContains(resp_get, "Sí, cerrar sesión")
+        self.assertContains(resp_get, "Cancelar")
 
         resp_post = self.client.post(reverse("account_logout"))
         self.assertRedirects(resp_post, reverse("inicio"))
         self.assertFalse(resp_post.wsgi_request.user.is_authenticated)
+        self.assertNotIn(SESSION_KEY, self.client.session)
+
+        respuesta_inicio = self.client.get(reverse("inicio"))
+        self.assertFalse(respuesta_inicio.wsgi_request.user.is_authenticated)
 
 
 class PruebasCorreo(TestCase):
@@ -217,7 +222,7 @@ class PruebasCorreo(TestCase):
 
 @override_settings(SOCIALACCOUNT_PROVIDERS={})
 class PruebasRedesSociales(TestCase):
-    proveedores = ["discord", "github", "gitlab"]
+    proveedores = ["discord", "github", "gitlab", "google"]
 
     def test_sin_aplicaciones_no_hay_botones(self):
         respuesta = self.client.get(reverse("account_login"))
@@ -232,7 +237,7 @@ class PruebasRedesSociales(TestCase):
                 secret="secreto-de-prueba",
             )
         respuesta = self.client.get(reverse("account_login"))
-        for nombre in ["Discord", "GitHub", "GitLab"]:
+        for nombre in ["Discord", "GitHub", "GitLab", "Google"]:
             self.assertContains(respuesta, f"Continuar con {nombre}")
 
     def test_github_redirige_al_proveedor(self):
@@ -249,3 +254,24 @@ class PruebasRedesSociales(TestCase):
         )
         self.assertIn("client_id=id-de-prueba", respuesta["Location"])
         self.assertIn("github%2Flogin%2Fcallback", respuesta["Location"])
+
+    @override_settings(
+        SOCIALACCOUNT_PROVIDERS={
+            "google": {
+                "APPS": [
+                    {
+                        "client_id": "id-de-prueba",
+                        "secret": "secreto-de-prueba",
+                    }
+                ],
+                "AUTH_PARAMS": {"prompt": "select_account"},
+            }
+        }
+    )
+    def test_google_redirige_con_selector_de_cuenta(self):
+        respuesta = self.client.post(reverse("google_login"))
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertTrue(
+            respuesta["Location"].startswith("https://accounts.google.com/")
+        )
+        self.assertIn("prompt=select_account", respuesta["Location"])
