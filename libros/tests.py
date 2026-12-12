@@ -1,8 +1,16 @@
+import io
+import os
+import shutil
+import tempfile
+
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
-from django.test import TestCase
+from django.forms import modelform_factory
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils.http import urlencode
+from PIL import Image
 
 from .models import Libro, Resena
 
@@ -159,3 +167,84 @@ class PruebasVistasLibros(TestCase):
         self.assertEqual(respuesta.status_code, 403)
         self.resena.refresh_from_db()
         self.assertEqual(self.resena.comentario, "Una obra maestra.")
+
+
+MEDIA_DE_PRUEBA = tempfile.mkdtemp()
+
+
+def imagen_de_prueba(nombre="portada.jpg"):
+    archivo = io.BytesIO()
+    Image.new("RGB", (40, 60), "brown").save(archivo, "JPEG")
+    return SimpleUploadedFile(nombre, archivo.getvalue(), content_type="image/jpeg")
+
+
+@override_settings(MEDIA_ROOT=MEDIA_DE_PRUEBA)
+class PruebasPortadas(TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(MEDIA_DE_PRUEBA, ignore_errors=True)
+
+    def formulario_libro(self, portada):
+        formulario = modelform_factory(
+            Libro, fields=["titulo", "autor", "precio", "portada"]
+        )
+        return formulario(
+            data={
+                "titulo": "Balún Canán",
+                "autor": "Rosario Castellanos",
+                "precio": "199.00",
+            },
+            files={"portada": portada},
+        )
+
+    def test_acepta_y_guarda_una_portada_valida(self):
+        formulario = self.formulario_libro(imagen_de_prueba())
+
+        self.assertTrue(formulario.is_valid(), formulario.errors)
+        libro = formulario.save()
+        self.assertTrue(libro.portada.name.startswith("portadas/"))
+        self.assertTrue(os.path.isfile(libro.portada.path))
+
+    def test_rechaza_una_portada_mayor_a_dos_megabytes(self):
+        archivo = io.BytesIO()
+        ruido = Image.frombytes("RGB", (1000, 1000), os.urandom(1000 * 1000 * 3))
+        ruido.save(archivo, "PNG")
+        formulario = self.formulario_libro(
+            SimpleUploadedFile(
+                "grande.png", archivo.getvalue(), content_type="image/png"
+            )
+        )
+
+        self.assertFalse(formulario.is_valid())
+        self.assertIn(
+            "La portada no puede pesar más de 2 MB.", formulario.errors["portada"]
+        )
+        self.assertFalse(Libro.objects.exists())
+
+    def test_lista_y_detalle_muestran_la_imagen_generica(self):
+        libro = Libro.objects.create(
+            titulo="Libro sin portada", autor="Autora", precio="10.00"
+        )
+        imagen_generica = "/static/img/sin-portada.svg"
+
+        self.assertContains(self.client.get(reverse("lista_libros")), imagen_generica)
+        self.assertContains(self.client.get(libro.get_absolute_url()), imagen_generica)
+
+    def test_admin_muestra_miniatura_de_portada_y_respaldo_generico(self):
+        con_portada = Libro.objects.create(
+            titulo="Con portada", autor="Autor", precio="20.00"
+        )
+        con_portada.portada.save("portada.jpg", imagen_de_prueba(), save=True)
+        Libro.objects.create(titulo="Sin portada", autor="Autora", precio="10.00")
+        administrador = Usuario.objects.create_superuser(
+            username="admin",
+            email="admin@ejemplo.mx",
+            password="Clave-segura-2026",
+        )
+        self.client.force_login(administrador)
+
+        respuesta = self.client.get(reverse("admin:libros_libro_changelist"))
+
+        self.assertContains(respuesta, con_portada.portada.url)
+        self.assertContains(respuesta, "/static/img/sin-portada.svg")
